@@ -325,7 +325,7 @@ def view(request: Request):
         "org": _("Организация"),
         "person": _("Персоналия"),
         "doc": _("Документ"),
-        "field_of_study": _("Область знаний"),
+        "field_of_study": _("Область исследования"),
     }
     # Use the entity's own name as the page title (shown in search engine results)
     entity_name = None
@@ -516,7 +516,7 @@ def list_view(request: Request):
         "org": _("Организации"),
         "person": _("Персоналии"),
         "doc": _("Документы"),
-        "field_of_study": _("Области исследования"),
+        "field_of_study": _("Области исследования на основе ГРНТИ"),
     }
 
     # Determine default sort field based on object type

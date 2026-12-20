@@ -258,6 +258,22 @@ def test_home_page_title_and_about_link(client):
     assert '<a href="/about">More about the Information System</a>' in page
 
 
+def test_field_of_study_titles(client, ids):
+    listing = client.get("/list?type=field_of_study").text
+    assert "Области исследования на основе ГРНТИ" in listing
+    assert "Область знаний" not in listing
+
+    field_page = client.get(f"/view?type=field_of_study&id={ids['Геохимия']}").text
+    assert "Область исследования" in field_page and "Область знаний" not in field_page
+
+    person_page = client.get(f"/view?type=person&id={ids['Вернадский']}").text
+    assert "Область исследования" in person_page and "Область знаний" not in person_page
+
+    assert "Fields of study based on GRNTI" in client.get("/list?type=field_of_study&lang=en").text
+    english_field = client.get(f"/view?type=field_of_study&id={ids['Геохимия']}&lang=en").text
+    assert "Field of study" in english_field
+
+
 # --- language -------------------------------------------------------------------------------------------------
 
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-22 02:53+0300\n"
+"POT-Creation-Date: 2026-12-20 20:41+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,86 +17,86 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: main.py:56
+#: main.py:57
 msgid "Дата рождения"
 msgstr ""
 
-#: main.py:56
+#: main.py:57
 msgid "Дата смерти"
 msgstr ""
 
-#: main.py:103
+#: main.py:104
 msgid "Назад"
-msgstr ""
-
-#: main.py:291
-#, python-format
-msgid "Географический регион: %(place)s"
 msgstr ""
 
 #: main.py:292
 #, python-format
+msgid "Географический регион: %(place)s"
+msgstr ""
+
+#: main.py:293
+#, python-format
 msgid "Geographic region: %(place)s"
 msgstr ""
 
-#: main.py:324
+#: main.py:325
 msgid "Организация"
 msgstr ""
 
-#: main.py:325 main.py:362
+#: main.py:326 main.py:363
 msgid "Персоналия"
 msgstr ""
 
-#: main.py:326
+#: main.py:327
 msgid "Документ"
 msgstr ""
 
-#: main.py:327
-msgid "Область знаний"
+#: main.py:328
+msgid "Область исследования"
 msgstr ""
 
-#: main.py:337
+#: main.py:338
 #, python-format
 msgid "View %(name)s"
 msgstr ""
 
-#: main.py:367 templates/about.html:37 templates/about.html:43
+#: main.py:368 templates/about.html:37 templates/about.html:43
 #: templates/about.html:49 templates/base.html:31 templates/base.html:82
 #: templates/base.html:83 templates/search.html:92 templates/search.html:128
 #: templates/search.html:163
 msgid "Поиск"
 msgstr ""
 
-#: main.py:367
+#: main.py:368
 msgid "Search"
 msgstr ""
 
-#: main.py:519 templates/about.html:60 templates/base.html:40
+#: main.py:516 templates/about.html:60 templates/base.html:40
 msgid "Организации"
 msgstr ""
 
-#: main.py:520 templates/about.html:58
+#: main.py:517 templates/about.html:58
 msgid "Персоналии"
 msgstr ""
 
-#: main.py:521
+#: main.py:518
 msgid "Документы"
 msgstr ""
 
-#: main.py:522
-msgid "Области исследования"
+#: main.py:519
+msgid "Области исследования на основе ГРНТИ"
 msgstr ""
 
-#: main.py:581 main.py:582
+#: main.py:578 main.py:579
 msgid "Районы работ (число исследователей)"
 msgstr ""
 
-#: main.py:599 main.py:600
+#: main.py:596 main.py:597
 #, python-format
 msgid "Список академических степеней - %(degree)s"
 msgstr ""
 
-#: main.py:816
+#: main.py:813
 #, python-format
 msgid ""
 "%(field)s: неверный формат «%(value)s». Допустимо: %(examples)s. "
