@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:41+0300\n"
+"POT-Creation-Date: 2026-12-21 00:31+0300\n"
 "PO-Revision-Date: 2025-09-23 21:10+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -18,86 +18,100 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: main.py:57
+#: main.py:61
 msgid "Дата рождения"
 msgstr "Date of birth"
 
-#: main.py:57
+#: main.py:61
 msgid "Дата смерти"
 msgstr "Date of death"
 
-#: main.py:104
+#: main.py:109
 msgid "Назад"
 msgstr "Back"
 
-#: main.py:292
+#: main.py:130
+msgid "Слишком много запросов. Попробуйте позже."
+msgstr "Too many requests. Please try again later."
+
+#: main.py:321
 #, python-format
 msgid "Географический регион: %(place)s"
 msgstr "Geographic region: %(place)s"
 
-#: main.py:293
+#: main.py:322
 #, python-format
 msgid "Geographic region: %(place)s"
 msgstr "Geographic region: %(place)s"
 
-#: main.py:325
+#: main.py:354
 msgid "Организация"
 msgstr "Organization"
 
-#: main.py:326 main.py:363
+#: main.py:355 main.py:392
 msgid "Персоналия"
 msgstr "Person"
 
-#: main.py:327
+#: main.py:356
 msgid "Документ"
 msgstr "Document"
 
-#: main.py:328
+#: main.py:357
 msgid "Область исследования"
 msgstr "Field of study"
 
-#: main.py:338
+#: main.py:367
 #, python-format
 msgid "View %(name)s"
 msgstr "View %(name)s"
 
-#: main.py:368 templates/about.html:37 templates/about.html:43
+#: main.py:397 templates/about.html:37 templates/about.html:43
 #: templates/about.html:49 templates/base.html:31 templates/base.html:82
 #: templates/base.html:83 templates/search.html:92 templates/search.html:128
 #: templates/search.html:163
 msgid "Поиск"
 msgstr "Search"
 
-#: main.py:368
+#: main.py:397
 msgid "Search"
 msgstr "Search"
 
-#: main.py:516 templates/about.html:60 templates/base.html:40
+#: main.py:539
+#, python-format
+msgid "Сводка по поиску - %(query)s"
+msgstr "Search summary - %(query)s"
+
+#: main.py:543
+#, python-format
+msgid "Запрос должен содержать не менее %(count)s символов."
+msgstr "The query must contain at least %(count)s characters."
+
+#: main.py:583 templates/about.html:60 templates/base.html:40
 msgid "Организации"
 msgstr "Organizations"
 
-#: main.py:517 templates/about.html:58
+#: main.py:584 templates/about.html:58
 msgid "Персоналии"
 msgstr "Persons"
 
-#: main.py:518
+#: main.py:585
 msgid "Документы"
 msgstr "Documents"
 
-#: main.py:519
+#: main.py:586
 msgid "Области исследования на основе ГРНТИ"
 msgstr "Fields of study based on GRNTI"
 
-#: main.py:578 main.py:579
+#: main.py:645 main.py:646
 msgid "Районы работ (число исследователей)"
 msgstr "Areas of work (number of researchers)"
 
-#: main.py:596 main.py:597
+#: main.py:663 main.py:664
 #, python-format
 msgid "Список академических степеней - %(degree)s"
 msgstr "List of academic degrees - %(degree)s"
 
-#: main.py:813
+#: main.py:880
 #, python-format
 msgid ""
 "%(field)s: неверный формат «%(value)s». Допустимо: %(examples)s. "
@@ -459,6 +473,7 @@ msgid "Подробнее об Информационной системе"
 msgstr "More about the Information System"
 
 #: templates/list.html:10 templates/search.html:180
+#: templates/search_summary.html:19
 msgid "Поиск не дал результатов"
 msgstr "No results found"
 
@@ -594,6 +609,10 @@ msgstr "Search by documents:"
 msgid "Название документа"
 msgstr "Document title"
 
+#: templates/search.html:173
+msgid "сводка поиска"
+msgstr "search summary"
+
 #: templates/search.html:174
 msgid "Результаты поиска"
 msgstr "Search results"
@@ -601,6 +620,14 @@ msgstr "Search results"
 #: templates/search.html:177
 msgid "Здесь будут показаны результаты поиска"
 msgstr "Search results will be displayed here"
+
+#: templates/search_summary.html:11
+#, python-format
+msgid ""
+"Показаны первые %(count)s записей. Уточните запрос, чтобы увидеть "
+"остальные."
+msgstr ""
+"The first %(count)s entries are shown. Refine your query to see the rest."
 
 #: templates/view.html:17
 msgid "Печать"

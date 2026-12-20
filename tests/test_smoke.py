@@ -245,6 +245,87 @@ def test_quicksearch_renders_a_page(client):
     assert client.get("/search?type=person&quicksearch=quicksearch").headers["location"] == "/search"
 
 
+def test_search_page_offers_the_summary_for_bibliography_searches(client):
+    page = client.get("/search").text
+    assert 'data-summary-url="/search_summary?content="' in page
+    assert 'data-summary-label="сводка поиска"' in page
+    english = client.get("/search?lang=en").text
+    assert 'data-summary-label="search summary"' in english
+
+
+def test_search_summary_page(staff, client):
+    bibliographies = [
+        "<p>Шахматов А.А. Введение в курс истории русского языка. 1916.</p><p>Другое издание о золоте.</p>",
+        "<p>Шахматов А.А. Введение в курс истории русского языка. 1916.</p>",  # repeated in another person's list
+        "<p>Шурф в шахматном порядке. 1938.</p>",
+    ]
+    created = []
+    try:
+        for number, bibliography in enumerate(bibliographies, start=1):
+            response = staff.post(
+                "/save?type=person",
+                data={
+                    "surname": f"Сводка{number}",
+                    "name": "Тест",
+                    "bibliography": bibliography,
+                    "csrf_token": staff.csrf_token,
+                },
+            )
+            created.append(saved_id(response))
+
+        # the summary does not clean markup: an old-style record is passed through as stored
+        with Session(db.engine) as session:
+            old_record = session.get(db.Person, created[0])
+            old_record.bibliography = bibliographies[0] + (
+                "<p class=MsoNormal><span style='font-size:8.0pt'>Упоминание шахмат в старой записи.</span></p>"
+            )
+            session.commit()
+
+        page = client.get("/search_summary", params={"content": "шахмат"}).text
+        assert "<title>Сводка по поиску - шахмат - HIGEO IS</title>" in page
+        assert "Введение в курс истории русского языка. 1916." in page
+        assert "Шурф в шахматном порядке. 1938." in page
+        assert "Другое издание о золоте." not in page
+        assert page.index("Введение в курс") < page.index("Шурф")  # alphabetical
+        assert page.count("Введение в курс истории русского языка") == 1  # the duplicate is printed once
+        assert "<p class=\"GIN\"><span style='font-size:8.0pt'>Упоминание шахмат в старой записи.</span></p>" in page
+
+        assert client.get("/search_summary").headers["location"] == "/search"
+        assert client.get("/search_summary", params={"content": "  "}).headers["location"] == "/search"
+        empty = client.get("/search_summary", params={"content": "нетничего"}).text
+        assert "Поиск не дал результатов" in empty
+
+        escaped = client.get("/search_summary", params={"content": "<script>x</script>"}).text
+        assert "<script>x</script>" not in escaped and "&lt;script&gt;x&lt;/script&gt;" in escaped
+
+        main.SUMMARY_RATE_LIMIT.reset()  # this test makes more requests than the burst allows
+        english = client.get("/search_summary", params={"content": "шахмат", "lang": "en"}).text
+        assert "Search summary - шахмат" in english
+    finally:
+        for person_id in created:
+            deleted = staff.post(f"/delete?type=person&id={person_id}", data={"csrf_token": staff.csrf_token})
+            assert deleted.status_code == 200
+
+
+def test_search_summary_short_query_and_rate_limit(client):
+    page = client.get("/search_summary", params={"content": "ша"}).text
+    assert "не менее 3 символов" in page
+    for _ in range(4):
+        assert client.get("/search_summary", params={"content": "ша"}).status_code == 200
+    limited = client.get("/search_summary", params={"content": "ша"})
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) >= 1
+    assert "Слишком много запросов" in limited.text
+
+
+def test_list_pages_rate_limit(client):
+    for _ in range(30):
+        assert client.get("/list?type=org").status_code == 200
+    limited = client.get("/list?type=org")
+    assert limited.status_code == 429
+    assert "Retry-After" in limited.headers
+
+
 def test_bad_birth_year_is_not_a_server_error(client):
     assert client.get("/search?type=person&birthYear=abc").status_code == 404
 
@@ -422,6 +503,34 @@ def test_person_lifecycle(staff, ids):
     assert staff.post(f"/delete?type=person&id={person_id}", data=delete_data).status_code == 200
     assert staff.get(f"/view?type=person&id={person_id}").status_code == 404
     assert staff.post(f"/delete?type=person&id={person_id}", data=delete_data).status_code == 404
+
+
+def test_bibliography_is_standardized_on_save(staff, client):
+    response = staff.post(
+        "/save?type=person",
+        data={
+            "surname": "Стандартов",
+            "name": "Иван",
+            "bibliography": (
+                "<p class=MsoNormal style='margin-left:34.0pt'><span style='font-size:8.0pt'>"
+                "<i>Автор</i> Труд.</span></p>"
+                "<p class=MsoNormal align=center style='text-align:center'><b>Труды автора</b></p>"
+            ),
+            "csrf_token": staff.csrf_token,
+        },
+    )
+    person_id = saved_id(response)
+    try:
+        with Session(db.engine) as session:
+            person = session.get(db.Person, person_id)
+            assert person.bibliography == (
+                '<p class="GIN"><i>Автор</i> Труд.</p>\n<p class="GIN text-center"><b>Труды автора</b></p>'
+            )
+        page = client.get(f"/view?type=person&id={person_id}").text
+        assert '<p class="GIN text-center"><b>Труды автора</b></p>' in page
+    finally:
+        deleted = staff.post(f"/delete?type=person&id={person_id}", data={"csrf_token": staff.csrf_token})
+        assert deleted.status_code == 200
 
 
 def test_partial_dates_and_ranges_are_accepted_and_shown(staff):

@@ -1,4 +1,5 @@
 import html
+import math
 import os
 import re
 import shutil
@@ -28,6 +29,7 @@ from helper import (
     SECRET_KEY,
     TITLE_CONVERTER_NEW_EDIT,
 )
+from helper.cleanup.bibliography import standardize_bibliography
 from helper.cleanup.htmlcleaner import clean_html
 from helper.dates import DATE_FIELDS, EXAMPLES, INPUT_PATTERN, InvalidDate, parse_date_text
 from helper.db.initialise_database import (
@@ -47,7 +49,9 @@ from helper.i18n import gettext as _
 from helper.login.auth import LoginRequired, require_login
 from helper.login.csrf import verify_csrf_token
 from helper.login.login import router as login_router
-from helper.search import NO_MATCH, match_rank
+from helper.rate_limit import TokenBucketLimiter
+from helper.search import NO_MATCH, fold_text, match_rank
+from helper.summary import summary_entries
 from helper.templating import render
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -55,13 +59,14 @@ UPLOAD_DIR = "static/uploads"  # relative to the project, and stored in the data
 MAX_CONTENT_LENGTH = 32 * 1024 * 1024
 # The labels of the date fields, for the message about a wrong date format.
 DATE_LABELS = {"birth_date": N_("Дата рождения"), "death_date": N_("Дата смерти")}
+# Search summary: at least 3 characters, at most 500 unique entries, 10 requests a minute per IP (burst 5).
+SUMMARY_MIN_QUERY_LENGTH = 3
+SUMMARY_MAX_ENTRIES = 500
+SUMMARY_RATE_LIMIT = TokenBucketLimiter(10, 60, burst=5)
+# List pages: 30 requests a minute per IP.
+LIST_RATE_LIMIT = TokenBucketLimiter(30, 60)
 
 # The pages are HTML for people, so the generated API documentation is switched off.
-
-
-def fold_text(value: str) -> str:
-    """Lower-case a search string and treat ё as е, so "Елкин" finds "Ёлкин"."""
-    return value.lower().replace("ё", "е")
 
 
 def fold(column):
@@ -107,6 +112,30 @@ def http_error(request: Request, exc: StarletteHTTPException):
 
 def abort(status_code: int) -> NoReturn:
     raise HTTPException(status_code)
+
+
+def _client_ip(request: Request) -> str:
+    """The visitor's IP (uvicorn takes it from X-Forwarded-For when it runs with --proxy-headers)."""
+    return request.client.host if request.client and request.client.host else "unknown"
+
+
+def _rate_limit(limiter: TokenBucketLimiter):
+    """A route dependency that answers 429 (with Retry-After) when the limiter refuses this IP."""
+
+    def dependency(request: Request) -> None:
+        allowed, retry_after = limiter.allow(_client_ip(request))
+        if not allowed:
+            raise HTTPException(
+                status_code=HTTPStatus.TOO_MANY_REQUESTS,
+                detail=_("Слишком много запросов. Попробуйте позже."),
+                headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
+            )
+
+    return dependency
+
+
+search_summary_limited = _rate_limit(SUMMARY_RATE_LIMIT)
+list_pages_limited = _rate_limit(LIST_RATE_LIMIT)
 
 
 def to_int(value) -> int:
@@ -490,7 +519,43 @@ def search(request: Request):
         abort(404)
 
 
-@app.get("/list")
+@app.get("/search_summary", dependencies=[Depends(search_summary_limited)])
+def search_summary(request: Request):
+    """
+    Renders the summary of a bibliography search: every matching entry of the persons found, sorted alphabetically.
+
+    The same query and the same filter as the bibliography search (/search?content=) pick the persons, so the
+    page holds exactly the publications behind the search results. A blank query redirects to the search page.
+
+    Query Parameters:
+    - content (str): The search string.
+
+    Returns:
+    - Renders search_summary.html with the matching entries as HTML fragments.
+    """
+    query = (request.query_params.get("content") or "").strip()
+    if not query:
+        return RedirectResponse("/search", status_code=302)
+    heading = _("Сводка по поиску - %(query)s", query=query)
+    page = {"heading": heading, "title": heading}
+    if len(query) < SUMMARY_MIN_QUERY_LENGTH:
+        message = _("Запрос должен содержать не менее %(count)s символов.", count=SUMMARY_MIN_QUERY_LENGTH)
+        return render(request, "search_summary.html", page=page, entries=[], message=message)
+    stmt = (
+        select(Person.bibliography)
+        .where(fold(Person.bibliography).contains(fold_text(query), autoescape=True))
+        .order_by(Person.id)
+    )
+    with Session(engine) as session:
+        bibliographies = (row[0] for row in session.execute(stmt))
+        entries = summary_entries(bibliographies, query, limit=SUMMARY_MAX_ENTRIES + 1)
+    truncated = len(entries) > SUMMARY_MAX_ENTRIES
+    if truncated:
+        entries = entries[:SUMMARY_MAX_ENTRIES]
+    return render(request, "search_summary.html", page=page, entries=entries, truncated=truncated)
+
+
+@app.get("/list", dependencies=[Depends(list_pages_limited)])
 def list_view(request: Request):
     """
     Renders a list view for organizations, persons, documents, or fields of study.
@@ -555,7 +620,7 @@ def list_view(request: Request):
     return render(request, "list.html", results=results, page=page_info, result_use_pagination=True)
 
 
-@app.get("/list_custom")
+@app.get("/list_custom", dependencies=[Depends(list_pages_limited)])
 def list_view_custom(request: Request):
     obj_type = request.query_params.get("type")
     if obj_type != "geography" and obj_type not in ACADEMIC_DEGREE_LISTS:
@@ -835,7 +900,7 @@ def save_object(obj_type: str, formdata: dict, uploads: dict[str, UploadFile], c
             shutil.copyfileobj(upload.file, destination)
         formdata[key] = upload_path
     if "bibliography" in formdata:
-        formdata["bibliography"] = clean_html(formdata["bibliography"])
+        formdata["bibliography"] = standardize_bibliography(formdata["bibliography"])
     if "biography" in formdata:
         formdata["biography"] = clean_html(formdata["biography"])
     if formdata.get("id"):

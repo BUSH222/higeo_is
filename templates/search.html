@@ -170,7 +170,7 @@
 
             
 <div class="mt-3">
-    <div class="results-box p-3">
+    <div class="results-box p-3" data-summary-url="/search_summary?content=" data-summary-label="{{ _('сводка поиска') }}">
     <h5 class="mb-2 mt-3 text-center result-counter" style="font-size: 1.5rem;">{{ _('Результаты поиска') }}</h5>
         <div class="row">
             {% if not request.query_params.get('quicksearch') %}
@@ -268,7 +268,7 @@
                 }
 
                 const data = await response.json();
-                updateResults(data);
+                updateResults(data, params.get('content') || '');
             } catch (error) {
                 console.error('error fetching server results', error);
                 alert('Ошибка при выполнении запроса. Пожалуйста, попробуйте позже.');
@@ -279,7 +279,7 @@
         });
     });
 
-function updateResults(data) {
+function updateResults(data, contentQuery = '') {
     const resultsContainer = document.querySelector('.row');
     resultsContainer.innerHTML = '';
 
@@ -287,7 +287,17 @@ function updateResults(data) {
         resultsContainer.innerHTML = '<h6 class="text-center">Поиск не дал результатов</h6>';
         return;
     } else {
-        resultsContainer.innerHTML = `<h6 class="text-center">Найдено ${data.length} результатов</h6>`;
+        const heading = document.createElement('h6');
+        heading.classList.add('text-center');
+        heading.textContent = `Найдено ${data.length} результатов`;
+        if (contentQuery) {
+            const summaryBox = document.querySelector('.results-box');
+            const summaryLink = document.createElement('a');
+            summaryLink.href = summaryBox.dataset.summaryUrl + encodeURIComponent(contentQuery);
+            summaryLink.textContent = summaryBox.dataset.summaryLabel;
+            heading.append(' - ', summaryLink);
+        }
+        resultsContainer.appendChild(heading);
     }
 
     let currentLetter = '';

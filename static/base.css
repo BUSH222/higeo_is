@@ -22,6 +22,13 @@ body {
    background-color: #f1d7cc !important;
 }
 
+/* A centred bibliography heading ("Труды ..."): centred and without the hanging indent of an entry. */
+p.GIN.text-center {
+	text-align: center !important;
+	margin-left: 0;
+	text-indent: 0;
+}
+
 p.GIN{
 	margin-top: 0cm;
 	margin-right: 0cm;

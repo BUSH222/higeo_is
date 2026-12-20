@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:41+0300\n"
+"POT-Creation-Date: 2026-12-21 00:31+0300\n"
 "PO-Revision-Date: 2025-09-23 20:44+0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -19,86 +19,100 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: main.py:57
+#: main.py:61
 msgid "Дата рождения"
 msgstr "Дата рождения"
 
-#: main.py:57
+#: main.py:61
 msgid "Дата смерти"
 msgstr ""
 
-#: main.py:104
+#: main.py:109
 msgid "Назад"
 msgstr ""
 
-#: main.py:292
+#: main.py:130
+msgid "Слишком много запросов. Попробуйте позже."
+msgstr "Слишком много запросов. Попробуйте позже."
+
+#: main.py:321
 #, python-format
 msgid "Географический регион: %(place)s"
 msgstr "Географический регион: %(place)s"
 
-#: main.py:293
+#: main.py:322
 #, python-format
 msgid "Geographic region: %(place)s"
 msgstr "Географический регион: %(place)s"
 
-#: main.py:325
+#: main.py:354
 msgid "Организация"
 msgstr "Организация"
 
-#: main.py:326 main.py:363
+#: main.py:355 main.py:392
 msgid "Персоналия"
 msgstr "Персоналия"
 
-#: main.py:327
+#: main.py:356
 msgid "Документ"
 msgstr "Документ"
 
-#: main.py:328
+#: main.py:357
 msgid "Область исследования"
 msgstr "Область исследования"
 
-#: main.py:338
+#: main.py:367
 #, python-format
 msgid "View %(name)s"
 msgstr "Просмотр %(name)s"
 
-#: main.py:368 templates/about.html:37 templates/about.html:43
+#: main.py:397 templates/about.html:37 templates/about.html:43
 #: templates/about.html:49 templates/base.html:31 templates/base.html:82
 #: templates/base.html:83 templates/search.html:92 templates/search.html:128
 #: templates/search.html:163
 msgid "Поиск"
 msgstr "Поиск"
 
-#: main.py:368
+#: main.py:397
 msgid "Search"
 msgstr "Поиск"
 
-#: main.py:516 templates/about.html:60 templates/base.html:40
+#: main.py:539
+#, python-format
+msgid "Сводка по поиску - %(query)s"
+msgstr "Сводка по поиску - %(query)s"
+
+#: main.py:543
+#, python-format
+msgid "Запрос должен содержать не менее %(count)s символов."
+msgstr "Запрос должен содержать не менее %(count)s символов."
+
+#: main.py:583 templates/about.html:60 templates/base.html:40
 msgid "Организации"
 msgstr "Организации"
 
-#: main.py:517 templates/about.html:58
+#: main.py:584 templates/about.html:58
 msgid "Персоналии"
 msgstr "Персоналии"
 
-#: main.py:518
+#: main.py:585
 msgid "Документы"
 msgstr "Документы"
 
-#: main.py:519
+#: main.py:586
 msgid "Области исследования на основе ГРНТИ"
 msgstr "Области исследования на основе ГРНТИ"
 
-#: main.py:578 main.py:579
+#: main.py:645 main.py:646
 msgid "Районы работ (число исследователей)"
 msgstr "Районы работ (число исследователей)"
 
-#: main.py:596 main.py:597
+#: main.py:663 main.py:664
 #, python-format
 msgid "Список академических степеней - %(degree)s"
 msgstr "Список академических степеней - %(degree)s"
 
-#: main.py:813
+#: main.py:880
 #, python-format
 msgid ""
 "%(field)s: неверный формат «%(value)s». Допустимо: %(examples)s. "
@@ -453,6 +467,7 @@ msgid "Подробнее об Информационной системе"
 msgstr "Подробнее об Информационной системе"
 
 #: templates/list.html:10 templates/search.html:180
+#: templates/search_summary.html:19
 msgid "Поиск не дал результатов"
 msgstr "Поиск не дал результатов"
 
@@ -586,6 +601,10 @@ msgstr "Поиск по документам:"
 msgid "Название документа"
 msgstr "Название документа"
 
+#: templates/search.html:173
+msgid "сводка поиска"
+msgstr "сводка поиска"
+
 #: templates/search.html:174
 msgid "Результаты поиска"
 msgstr "Результаты поиска"
@@ -593,6 +612,15 @@ msgstr "Результаты поиска"
 #: templates/search.html:177
 msgid "Здесь будут показаны результаты поиска"
 msgstr "Здесь будут показаны результаты поиска"
+
+#: templates/search_summary.html:11
+#, python-format
+msgid ""
+"Показаны первые %(count)s записей. Уточните запрос, чтобы увидеть "
+"остальные."
+msgstr ""
+"Показаны первые %(count)s записей. Уточните запрос, чтобы увидеть "
+"остальные."
 
 #: templates/view.html:17
 msgid "Печать"

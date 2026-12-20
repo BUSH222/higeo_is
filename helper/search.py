@@ -13,9 +13,14 @@ WORD_PREFIX = 1  # the query begins the word
 NO_MATCH = 2
 
 
+def fold_text(value: str) -> str:
+    """Lower-case a search string and treat ё as е, so "Елкин" finds "Ёлкин"."""
+    return value.lower().replace("ё", "е")
+
+
 def normalize_words(text: str) -> list[str]:
     """Lower-case, treat ё as е, split on punctuation: "Спорово-пыльцевая (МГУ)" -> [спорово, пыльцевая, мгу]."""
-    return [word for word in SEPARATORS.split(text.lower().replace("ё", "е")) if word]
+    return [word for word in SEPARATORS.split(fold_text(text)) if word]
 
 
 def match_rank(name: str, query: str) -> int:

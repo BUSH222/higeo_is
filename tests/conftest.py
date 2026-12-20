@@ -116,6 +116,13 @@ def _reset_login_throttle():
     throttle.reset()
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """So that one test's requests don't use up another test's rate-limit bucket for the client IP."""
+    main.SUMMARY_RATE_LIMIT.reset()
+    main.LIST_RATE_LIMIT.reset()
+
+
 @pytest.fixture
 def client():
     """An anonymous visitor."""
