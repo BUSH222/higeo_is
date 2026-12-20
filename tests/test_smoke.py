@@ -190,6 +190,12 @@ def test_search_json(client, query, expected):
     assert names(response) == expected
 
 
+def test_search_by_headers_are_bold(client):
+    page = client.get("/search").text
+    buttons = re.findall(r'class="accordion-button[^"]*"', page)
+    assert len(buttons) == 3 and all("fw-bold" in button for button in buttons)
+
+
 def test_search_matches_abbreviations_and_hyphenated_words(staff):
     created = {}
     for name in ["Московский государственный университет (МГУ)", "Спорово-пыльцевая лаборатория"]:
