@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 import main
 from helper.db import initialise_database as db
+from helper.db.bibliography_entries import replace_person_entries
 from helper.login import throttle, users
 
 STAFF_EMAIL = "staff@example.com"
@@ -91,6 +92,7 @@ def database():
             ]
         )
         session.flush()
+        replace_person_entries(session, vernadsky.id, vernadsky.bibliography)
         session.add_all(
             [
                 db.OrganizationMembership(person_id=vernadsky.id, organization_id=institute.id),

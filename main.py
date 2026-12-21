@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import and_, func, inspect, select
+from sqlalchemy import and_, exists, func, inspect, select, tuple_
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -32,7 +32,9 @@ from helper import (
 from helper.cleanup.bibliography import standardize_bibliography
 from helper.cleanup.htmlcleaner import clean_html
 from helper.dates import DATE_FIELDS, EXAMPLES, INPUT_PATTERN, InvalidDate, parse_date_text
+from helper.db.bibliography_entries import delete_person_entries, replace_person_entries
 from helper.db.initialise_database import (
+    BibliographyEntry,
     Document,
     DocumentAuthorship,
     FieldOfStudy,
@@ -51,7 +53,6 @@ from helper.login.csrf import verify_csrf_token
 from helper.login.login import router as login_router
 from helper.rate_limit import TokenBucketLimiter
 from helper.search import NO_MATCH, fold_text, match_rank
-from helper.summary import summary_entries
 from helper.templating import render
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -63,6 +64,9 @@ DATE_LABELS = {"birth_date": N_("Дата рождения"), "death_date": N_("
 SUMMARY_MIN_QUERY_LENGTH = 3
 SUMMARY_MAX_ENTRIES = 500
 SUMMARY_RATE_LIMIT = TokenBucketLimiter(10, 60, burst=5)
+# At most this many summary searches run against the database at once; the rest wait in the worker threadpool.
+SUMMARY_CONCURRENCY = 4
+SUMMARY_SLOTS = threading.BoundedSemaphore(SUMMARY_CONCURRENCY)
 # List pages: 30 requests a minute per IP.
 LIST_RATE_LIMIT = TokenBucketLimiter(30, 60)
 
@@ -442,7 +446,14 @@ def search(request: Request):
         content = request.query_params.get("content")
         stmt = (
             select(Person.id, Person.surname, Person.name, Person.patronymic)
-            .where(fold(Person.bibliography).contains(fold_text(content), autoescape=True))
+            .where(
+                exists(
+                    select(1).where(
+                        BibliographyEntry.person_id == Person.id,
+                        BibliographyEntry.folded.contains(fold_text(content), autoescape=True),
+                    )
+                )
+            )
             .order_by(byte_order(Person.surname), byte_order(Person.name))
         )
         results = []
@@ -519,6 +530,60 @@ def search(request: Request):
         abort(404)
 
 
+def _summary_entries(query: str, limit: int) -> list[str]:
+    """The first `limit` unique entry HTML fragments containing `query`, sorted by folded plain text.
+
+    Reads the precomputed `bibliography_entry.folded` column, so neither the stored HTML is split and folded per
+    request nor the whole matching bibliographies are fetched. Rows are ordered by folded text (code point order),
+    then person and entry id, so the HTML kept for duplicate entries is the one a scan in person order would pick.
+    A batch covers the ordinary case; if a run of identical entries fills it, the next batch continues after the
+    last row with a keyset condition.
+    """
+    folded_query = fold_text(query)
+    batch_size = max(2 * limit, limit + 1)
+    entries: list[str] = []
+    seen: set[str] = set()
+    last: tuple[str, int, int] | None = None
+    with Session(engine) as session:
+        while len(entries) < limit:
+            stmt = (
+                select(
+                    BibliographyEntry.folded,
+                    BibliographyEntry.html,
+                    BibliographyEntry.person_id,
+                    BibliographyEntry.id,
+                )
+                .where(BibliographyEntry.folded.contains(folded_query, autoescape=True))
+                .order_by(
+                    byte_order(BibliographyEntry.folded),
+                    BibliographyEntry.person_id,
+                    BibliographyEntry.id,
+                )
+                .limit(batch_size)
+            )
+            if last is not None:
+                stmt = stmt.where(
+                    tuple_(
+                        byte_order(BibliographyEntry.folded),
+                        BibliographyEntry.person_id,
+                        BibliographyEntry.id,
+                    )
+                    > last
+                )
+            rows = session.execute(stmt).all()
+            if not rows:
+                break
+            for folded, entry_html, _person_id, _entry_id in rows:
+                if folded in seen:
+                    continue
+                seen.add(folded)
+                entries.append(entry_html)
+                if len(entries) >= limit:
+                    break
+            last = (rows[-1][0], rows[-1][2], rows[-1][3])
+    return entries
+
+
 @app.get("/search_summary", dependencies=[Depends(search_summary_limited)])
 def search_summary(request: Request):
     """
@@ -541,14 +606,8 @@ def search_summary(request: Request):
     if len(query) < SUMMARY_MIN_QUERY_LENGTH:
         message = _("Запрос должен содержать не менее %(count)s символов.", count=SUMMARY_MIN_QUERY_LENGTH)
         return render(request, "search_summary.html", page=page, entries=[], message=message)
-    stmt = (
-        select(Person.bibliography)
-        .where(fold(Person.bibliography).contains(fold_text(query), autoescape=True))
-        .order_by(Person.id)
-    )
-    with Session(engine) as session:
-        bibliographies = (row[0] for row in session.execute(stmt))
-        entries = summary_entries(bibliographies, query, limit=SUMMARY_MAX_ENTRIES + 1)
+    with SUMMARY_SLOTS:
+        entries = _summary_entries(query, SUMMARY_MAX_ENTRIES + 1)
     truncated = len(entries) > SUMMARY_MAX_ENTRIES
     if truncated:
         entries = entries[:SUMMARY_MAX_ENTRIES]
@@ -914,6 +973,8 @@ def save_object(obj_type: str, formdata: dict, uploads: dict[str, UploadFile], c
             for key, value in formdata.items():
                 setattr(data, key, value)
             data.last_updated = datetime.now()  # also when only the connections change
+            if obj is Person:
+                replace_person_entries(session, obj_id, data.bibliography)
             session.commit()
         for old_file in old_files:
             (BASE_DIR / old_file).unlink(missing_ok=True)
@@ -922,8 +983,11 @@ def save_object(obj_type: str, formdata: dict, uploads: dict[str, UploadFile], c
         data = obj(**formdata)
         with Session(engine) as session:
             session.add(data)
-            session.commit()
+            session.flush()
             obj_id = data.id
+            if obj is Person:
+                replace_person_entries(session, obj_id, data.bibliography)
+            session.commit()
 
     with Session(engine) as session:
         if obj_type == "person":
@@ -1008,6 +1072,7 @@ def delete(request: Request, csrf_token: Annotated[str, Form()] = ""):
                 session.query(OrganizationMembership).filter(OrganizationMembership.person_id == obj_id).delete()
                 session.query(PersonFieldOfStudy).filter(PersonFieldOfStudy.person_id == obj_id).delete()
                 session.query(PersonEducation).filter(PersonEducation.person_id == obj_id).delete()
+                delete_person_entries(session, obj_id)
             elif obj_type == "org":
                 session.query(OrganizationMembership).filter(OrganizationMembership.organization_id == obj_id).delete()
                 session.query(PersonEducation).filter(PersonEducation.organization_id == obj_id).delete()

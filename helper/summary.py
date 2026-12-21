@@ -104,6 +104,18 @@ def bibliography_entries(bibliography: str | None) -> list[str]:
     return parser.entries
 
 
+def folded_entries(bibliography: str | None) -> list[tuple[str, str]]:
+    """The bibliography's entries as (folded plain text, stored HTML), deduplicated by folded text, in stored order."""
+    seen: set[str] = set()
+    result: list[tuple[str, str]] = []
+    for entry in bibliography_entries(bibliography):
+        folded = fold_entry(entry)
+        if folded not in seen:
+            seen.add(folded)
+            result.append((folded, entry))
+    return result
+
+
 def summary_entries(bibliographies: Iterable[str | None], query: str, *, limit: int | None = None) -> list[str]:
     """The entries of the given bibliographies containing `query`, sorted alphabetically, each once.
 
@@ -113,8 +125,7 @@ def summary_entries(bibliographies: Iterable[str | None], query: str, *, limit: 
     folded_query = fold_text(query)
     found: dict[str, str] = {}  # folded entry text -> first occurrence's HTML
     for bibliography in bibliographies:
-        for entry in bibliography_entries(bibliography):
-            folded = fold_entry(entry)
+        for folded, entry in folded_entries(bibliography):
             if folded_query in folded and folded not in found:
                 found[folded] = entry
                 if limit is not None and len(found) > limit:

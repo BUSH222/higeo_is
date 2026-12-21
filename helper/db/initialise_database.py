@@ -1,7 +1,7 @@
 import html
 from datetime import datetime
 
-from sqlalchemy import URL, ForeignKey, String, Text, create_engine, event, text
+from sqlalchemy import DDL, URL, ForeignKey, String, Text, create_engine, event, text
 from sqlalchemy.dialects.mysql import LONGTEXT
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -530,6 +530,40 @@ class PersonFieldOfStudy(Base):
 
     person: Mapped[Person] = relationship("Person")
     field_of_study: Mapped[FieldOfStudy] = relationship("FieldOfStudy")
+
+
+class BibliographyEntry(Base):
+    """
+    One publication entry of a person's bibliography, with its folded plain text for searching.
+
+    The entries are split and folded from `Person.bibliography` when a person is saved (and backfilled for the
+    existing rows by `helper.cleanup.build_bibliography_entries`), so the search and the summary never have to
+    split and fold the stored HTML per request. Attributes:
+        id (int): Primary key, auto-incremented.
+        person_id (int): The person whose bibliography holds the entry.
+        folded (str): Folded plain text of the entry (helper.summary.fold_entry).
+        html (str): The entry's inner HTML as stored, shown in the summary.
+    """
+
+    __tablename__ = "bibliography_entry"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    person_id: Mapped[int] = mapped_column(ForeignKey("person.id"), nullable=False, index=True)
+    folded: Mapped[str] = mapped_column(nullable=False)
+    html: Mapped[str] = mapped_column(nullable=False)
+
+
+# The summary and the bibliography search match a substring of `folded`; on PostgreSQL the pg_trgm GIN index
+# makes it fast (the extension is a contrib module of the server; other engines just scan the small tables).
+BIBLIOGRAPHY_ENTRY_TRGM_INDEX = "ix_bibliography_entry_folded_trgm"
+_BIBLIOGRAPHY_ENTRY_POSTGRES_DDL = (
+    DDL("CREATE EXTENSION IF NOT EXISTS pg_trgm").execute_if(dialect="postgresql"),
+    DDL(
+        f"CREATE INDEX IF NOT EXISTS {BIBLIOGRAPHY_ENTRY_TRGM_INDEX} "
+        "ON bibliography_entry USING gin (folded gin_trgm_ops)"
+    ).execute_if(dialect="postgresql"),
+)
+for _ddl in _BIBLIOGRAPHY_ENTRY_POSTGRES_DDL:
+    event.listen(Base.metadata, "after_create", _ddl)
 
 
 class User(Base):

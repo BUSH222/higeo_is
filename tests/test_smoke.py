@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 import main
 from helper.db import initialise_database as db
+from helper.db.bibliography_entries import replace_person_entries
 from helper.login.passwords import check_password_hash, generate_password_hash
 from tests.conftest import STAFF_EMAIL, STAFF_PASSWORD
 
@@ -279,6 +280,7 @@ def test_search_summary_page(staff, client):
             old_record.bibliography = bibliographies[0] + (
                 "<p class=MsoNormal><span style='font-size:8.0pt'>Упоминание шахмат в старой записи.</span></p>"
             )
+            replace_person_entries(session, old_record.id, old_record.bibliography)
             session.commit()
 
         page = client.get("/search_summary", params={"content": "шахмат"}).text
@@ -703,6 +705,7 @@ def test_print_person_omits_biography_and_bibliography(client, ids):
         person.biography = "СЕКРЕТНАЯ БИОГРАФИЯ"
         person.bibliography = "СЕКРЕТНАЯ БИБЛИОГРАФИЯ"
         person.comment = "Важный комментарий"
+        replace_person_entries(session, person.id, person.bibliography)
         session.commit()
     response = client.get(f"/print?type=person&id={ids['Ферсман']}")
     assert response.status_code == 200
