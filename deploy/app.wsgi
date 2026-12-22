@@ -15,6 +15,6 @@ os.chdir(PROJECT_DIR)
 from wsgi import application as _higeo_app
 
 def application(environ, start_response):
-    # nginx terminates HTTPS; tell the app so generated URLs use https://
+    # The hosting front-end terminates HTTPS; tell the app so generated URLs use https://
     environ["wsgi.url_scheme"] = "https"
     return _higeo_app(environ, start_response)

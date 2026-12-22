@@ -9,7 +9,7 @@ LimitRequestBody 33554432
 
 RewriteEngine on
 
-# Force HTTPS (nginx terminates TLS and sets X-Forwarded-Proto),
+# Force HTTPS (the hosting front-end terminates TLS and sets X-Forwarded-Proto),
 # but keep ACME challenges reachable over HTTP for certbot renewals.
 # Uncomment these three lines after the SSL certificate is installed in the hosting panel.
 #RewriteCond %{HTTP:X-Forwarded-Proto} !=https
