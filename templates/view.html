@@ -9,16 +9,28 @@
         <div class="col-12">
             <div class="card rounded">
                 <div class="card-header">
+                    {% if page.type == 'person' %}
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span style="width: 2.5rem;"></span>
+                        <h2 class="mb-0">{{ page.heading }}</h2>
+                        <a class="btn btn-sm higeo-color-1" href="/print?type=person&id={{ page.id }}" target="_blank"
+                            title="{{ _('Печать') }}" aria-label="{{ _('Печать') }}">
+                            <i class="bi bi-printer fs-5"></i>
+                        </a>
+                    </div>
+                    {% else %}
                     <h2 class="d-flex justify-content-center">{{ page.heading }}</h2>
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     {% if current_user.is_authenticated %}
                         <a name="" id="" class="btn mt-2 mb-2 higeo-color-1" href="/edit?type={{page.type}}&id={{page.id}}" role="button">{{ _('Edit') }}</a>
-                        <a name="" id="" class="btn mt-2 mb-2 bg-danger"
-                            href="/delete?type={{page.type}}&id={{page.id}}"
-                            role="button"
+                        <form class="d-inline" method="post" action="/delete?type={{page.type}}&id={{page.id}}"
                             data-confirm="{{ _('Вы действительно хотите стереть всю страницу?') }}"
-                            onclick="return confirm(this.dataset.confirm)">{{ _('Delete') }}</a>
+                            onsubmit="return confirm(this.dataset.confirm)">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn mt-2 mb-2 bg-danger">{{ _('Delete') }}</button>
+                        </form>
                     {% endif %}
                     {% for key, value in data.items() %}
                         {% if value is not none and (value is not iterable or (value is iterable and value|length > 0)) %}
@@ -33,9 +45,9 @@
                                             </div>
                                             {% endfor %}
                                         {% else %}
-                                            <p class="text-break m-02">
+                                            <div class="text-break m-02 person-text">
                                                 {{ value|safe }}
-                                            </p>
+                                            </div>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -86,6 +98,9 @@
                             {% endif %}
                         {% endif %}
                     {% endfor %}
+                    {% if last_updated %}
+                    <p class="mt-3 mb-0 text-muted"><em>{{ _('Последнее обновление') }}: {{ last_updated.strftime('%d.%m.%Y') }}</em></p>
+                    {% endif %}
                 </div>
             </div>
         </div>

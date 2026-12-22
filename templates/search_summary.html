@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-3">
+    <div class="results-box p-3">
+        <h5 class="mb-3 mt-3 text-center result-counter" style="font-size: 1.5rem;">{{ page.heading }}</h5>
+        {% if entries %}
+            {% if truncated %}
+            <h6 class="text-center text-muted mb-3">{{ _('Показаны первые %(count)s записей. Уточните запрос, чтобы увидеть остальные.', count=entries|length) }}</h6>
+            {% endif %}
+            {% for entry in entries %}
+            <div class="text-break mb-2 person-text"><p class="GIN">{{ entry|safe }}</p></div>
+            {% endfor %}
+        {% elif message %}
+            <h6 class="text-center">{{ message }}</h6>
+        {% else %}
+            <h6 class="text-center">{{ _('Поиск не дал результатов') }}</h6>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

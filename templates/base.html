@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HIGEO IS - {% block title %}{% endblock %}</title>
+    <title>{% block title %}{% endblock %} - HIGEO IS</title>
 	<link rel="icon" type="image/x-icon" href="/static/img/IS-logo-s.jpg">
     <link rel="stylesheet" href="/static/base.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css">
@@ -39,7 +39,19 @@
                      <li>
                     	<a class="nav-link border-md-right fs-4 me-2" href="/list?type=org">{{ _('Организации') }}</a>
 					</li>
-					
+					{% if current_user.is_authenticated %}
+					<li class="nav-item dropdown">  <!-- Creating records and logging out, for administrators -->
+						<a class="nav-link dropdown-toggle border-md-right fs-4 fw-bold me-2" href="#" id="adminMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ _('Администрирование') }}</a>
+						<ul class="dropdown-menu" aria-labelledby="adminMenu">
+							<li><a class="dropdown-item" href="/new?type=person">{{ _('New person') }}</a></li>
+							<li><a class="dropdown-item" href="/new?type=org">{{ _('New organization') }}</a></li>
+							<li><a class="dropdown-item" href="/new?type=doc">{{ _('New document') }}</a></li>
+							<li><a class="dropdown-item" href="/new?type=field_of_study">{{ _('New field of study') }}</a></li>
+							<li><hr class="dropdown-divider"></li>
+							<li><a class="dropdown-item" href="/logout">{{ _('Выйти') }}</a></li>
+						</ul>
+					</li>
+					{% endif %}
 				</ul>
 
                 <div class="d-flex ms-auto align-items-center">
@@ -53,12 +65,12 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="langMenu">
                             <li>
-                                <a class="dropdown-item d-flex align-items-center {% if current_locale.startswith('en') %}active{% endif %}" href="{{ url_for('set_language', lang_code='en') }}">
+                                <a class="dropdown-item d-flex align-items-center {% if current_locale.startswith('en') %}active{% endif %}" href="/set_language/en">
                                     <i class="flag-icon flag-icon-gb me-2"></i> {{ _('English') }}
                                 </a>
                             </li>
                             <li>
-                                <a class="dropdown-item d-flex align-items-center {% if current_locale.startswith('ru') %}active{% endif %}" href="{{ url_for('set_language', lang_code='ru') }}">
+                                <a class="dropdown-item d-flex align-items-center {% if current_locale.startswith('ru') %}active{% endif %}" href="/set_language/ru">
                                     <i class="flag-icon flag-icon-ru me-2"></i> {{ _('Русский') }}
                                 </a>
                             </li>

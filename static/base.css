@@ -22,6 +22,13 @@ body {
    background-color: #f1d7cc !important;
 }
 
+/* A centred bibliography heading ("Труды ..."): centred and without the hanging indent of an entry. */
+p.GIN.text-center {
+	text-align: center !important;
+	margin-left: 0;
+	text-indent: 0;
+}
+
 p.GIN{
 	margin-top: 0cm;
 	margin-right: 0cm;
@@ -43,8 +50,36 @@ p.GIN{
 	color: black !important;
 }
 
+.hover-highlight {
+	margin-bottom: 3px;
+}
+
 .hover-highlight:hover {
 	background-color: #fff8f8;
+}
+
+/* The date format is written inside the date field, on its right. On narrow screens the field keeps the full
+   width and the format moves to a line of its own below it. */
+@media (max-width: 767.98px) {
+	.input-group.flex-wrap > .date-input {
+		flex: 1 1 100%;
+		border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+	}
+
+	.input-group.flex-wrap > .input-group-text {
+		flex: 1 1 100%;
+		margin-top: -1px;
+		margin-left: 0;
+		border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
+		justify-content: center;
+	}
+}
+
+/* Biography and bibliography: the same small gap between paragraphs whatever they were pasted from.
+   !important overrides the inline margins of pasted Word text; the left margins (hanging indents) are kept. */
+.person-text p {
+	margin-top: 0 !important;
+	margin-bottom: 3px !important;
 }
 
 .card-header {
