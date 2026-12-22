@@ -1,5 +1,8 @@
 """Who is logged in: the staff user is remembered in the signed session cookie."""
 
+from __future__ import annotations
+
+from typing import Union
 from urllib.parse import quote
 
 from fastapi import Request  # noqa: TC002 (FastAPI reads the annotation of require_login at runtime)
@@ -36,18 +39,18 @@ def log_out(request: Request) -> None:
     request.session.pop(SESSION_KEY, None)
 
 
-def get_current_user(request: Request) -> LoginUser | AnonymousUser:
+def get_current_user(request: Request) -> Union[LoginUser, AnonymousUser]:
     """The logged in user of this request, or an anonymous user. Looked up once per request."""
-    user: LoginUser | AnonymousUser | None = getattr(request.state, "user", None)
+    user: Union[LoginUser, AnonymousUser, None] = getattr(request.state, "user", None)
     if user is None:
         user = request.state.user = _load_user(request.session.get(SESSION_KEY))
     return user
 
 
-def _load_user(user_id) -> LoginUser | AnonymousUser:
+def _load_user(user_id) -> Union[LoginUser, AnonymousUser]:
     try:
         user_pk = int(user_id)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return AnonymousUser()
     with Session(engine) as session:
         user = users.get(session, user_pk)

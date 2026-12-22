@@ -1,5 +1,7 @@
 """Translations: the locale of the current request and gettext for Python code and templates."""
 
+from __future__ import annotations
+
 from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING

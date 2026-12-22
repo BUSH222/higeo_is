@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Optional, cast
 
 from sqlalchemy import delete
 
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 INSERT_CHUNK_ROWS = 200
 
 
-def replace_person_entries(session: Session, person_id: int, bibliography: str | None) -> None:
+def replace_person_entries(session: Session, person_id: int, bibliography: Optional[str]) -> None:
     """Replace the person's `bibliography_entry` rows with the entries of `bibliography` (same transaction)."""
     delete_person_entries(session, person_id)
     rows = [{"person_id": person_id, "folded": folded, "html": html} for folded, html in folded_entries(bibliography)]

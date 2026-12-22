@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+
 class LoginUser:
     """Lightweight, session-independent view of a logged in staff user."""
 

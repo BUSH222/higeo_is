@@ -1,15 +1,14 @@
 """The search summary: every bibliography entry that matches the query, sorted and without duplicates."""
 
+from __future__ import annotations
+
 import html
 import re
 from html.parser import HTMLParser
-from typing import TYPE_CHECKING
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 from helper.cleanup.htmlcleaner import strip_document_wrapper
 from helper.search import fold_text
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
 
 # Block elements delimit one publication entry from the next.
 BLOCK_TAGS = frozenset(
@@ -44,9 +43,9 @@ class _EntryParser(HTMLParser):
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
-        self.entries: list[str] = []
-        self._buffer: list[str] = []
-        self._blocks: list[str] = []
+        self.entries: List[str] = []
+        self._buffer: List[str] = []
+        self._blocks: List[str] = []
 
     def _flush(self) -> None:
         fragment = "".join(self._buffer).strip()
@@ -95,7 +94,7 @@ class _EntryParser(HTMLParser):
         self._buffer.append(f"&#{name};")
 
 
-def bibliography_entries(bibliography: str | None) -> list[str]:
+def bibliography_entries(bibliography: Optional[str]) -> List[str]:
     """The publication entries of one stored bibliography, in stored order, as HTML fragments."""
     parser = _EntryParser()
     parser.feed(strip_document_wrapper(bibliography or ""))
@@ -104,10 +103,10 @@ def bibliography_entries(bibliography: str | None) -> list[str]:
     return parser.entries
 
 
-def folded_entries(bibliography: str | None) -> list[tuple[str, str]]:
+def folded_entries(bibliography: Optional[str]) -> List[Tuple[str, str]]:
     """The bibliography's entries as (folded plain text, stored HTML), deduplicated by folded text, in stored order."""
-    seen: set[str] = set()
-    result: list[tuple[str, str]] = []
+    seen: Set[str] = set()
+    result: List[Tuple[str, str]] = []
     for entry in bibliography_entries(bibliography):
         folded = fold_entry(entry)
         if folded not in seen:
@@ -116,14 +115,14 @@ def folded_entries(bibliography: str | None) -> list[tuple[str, str]]:
     return result
 
 
-def summary_entries(bibliographies: Iterable[str | None], query: str, *, limit: int | None = None) -> list[str]:
+def summary_entries(bibliographies: Iterable[Optional[str]], query: str, *, limit: Optional[int] = None) -> List[str]:
     """The entries of the given bibliographies containing `query`, sorted alphabetically, each once.
 
     With `limit`, stops scanning as soon as more than `limit` unique matches exist and returns the first `limit`
     of them alphabetically (the caller can pass limit + 1 to learn that the summary was cut short).
     """
     folded_query = fold_text(query)
-    found: dict[str, str] = {}  # folded entry text -> first occurrence's HTML
+    found: Dict[str, str] = {}  # folded entry text -> first occurrence's HTML
     for bibliography in bibliographies:
         for folded, entry in folded_entries(bibliography):
             if folded_query in folded and folded not in found:

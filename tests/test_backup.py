@@ -16,8 +16,7 @@ from sqlalchemy.orm import Session
 import manager
 from helper.archive import fetch, pack_uploads, unpack_uploads
 from helper.db import initialise_database as db
-from helper.db.backup import _kind_of, default_dump_path, delete_old_dumps, dump, restore
-from helper.db.migrate import copy_database, has_data
+from helper.db.backup import _kind_of, copy_database, default_dump_path, delete_old_dumps, dump, has_data, restore
 from helper.db.settings import DatabaseSettings, TransferError
 
 

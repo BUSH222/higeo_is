@@ -1,11 +1,13 @@
 """Staff login with email and password. Intentionally not linked from any page."""
 
-from typing import Annotated
+from __future__ import annotations
+
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
+from typing_extensions import Annotated
 
 from helper.db.initialise_database import engine
 from helper.i18n import gettext as _

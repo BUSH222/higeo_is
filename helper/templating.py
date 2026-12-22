@@ -1,5 +1,7 @@
 """Rendering of the Jinja templates."""
 
+from __future__ import annotations
+
 from pathlib import Path
 from typing import TYPE_CHECKING
 

@@ -1,6 +1,8 @@
 """Staff users: password hashing and management."""
 
-from typing import TYPE_CHECKING
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, List, Optional
 
 from sqlalchemy import select
 
@@ -31,15 +33,15 @@ def validate_password(password: str) -> None:
         raise ValueError(f"The password must be at least {MIN_PASSWORD_LENGTH} characters long.")
 
 
-def get(session: Session, user_id: int) -> User | None:
+def get(session: Session, user_id: int) -> Optional[User]:
     return session.get(User, user_id)
 
 
-def get_by_email(session: Session, email: str) -> User | None:
+def get_by_email(session: Session, email: str) -> Optional[User]:
     return session.scalars(select(User).where(User.email == email.strip().lower())).first()
 
 
-def authenticate(session: Session, email: str, password: str) -> User | None:
+def authenticate(session: Session, email: str, password: str) -> Optional[User]:
     """Return the user if the credentials are correct, otherwise None."""
     user = get_by_email(session, email)
     if user is None:
@@ -60,7 +62,7 @@ def create(session: Session, email: str, password: str) -> User:
     return user
 
 
-def update(session: Session, email: str, new_email: str | None = None, new_password: str | None = None) -> None:
+def update(session: Session, email: str, new_email: Optional[str] = None, new_password: Optional[str] = None) -> None:
     """Change the email and/or the password of a user."""
     user = get_by_email(session, email)
     if user is None:
@@ -85,6 +87,6 @@ def delete(session: Session, email: str) -> None:
     session.commit()
 
 
-def list(session: Session) -> list[User]:
+def list(session: Session) -> List[User]:
     """Return a list of all users."""
     return session.scalars(select(User).order_by(User.email)).all()

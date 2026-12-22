@@ -4,7 +4,10 @@ Both sides are normalised the same way, so "Спорово-пыльцевая", 
 are one query, and brackets, dots and hyphens are word boundaries: "мгу" finds "… университет (МГУ)".
 """
 
+from __future__ import annotations
+
 import re
+from typing import List
 
 SEPARATORS = re.compile(r"[\W_]+")  # everything that is not a letter or digit, in any script
 
@@ -18,7 +21,7 @@ def fold_text(value: str) -> str:
     return value.lower().replace("ё", "е")
 
 
-def normalize_words(text: str) -> list[str]:
+def normalize_words(text: str) -> List[str]:
     """Lower-case, treat ё as е, split on punctuation: "Спорово-пыльцевая (МГУ)" -> [спорово, пыльцевая, мгу]."""
     return [word for word in SEPARATORS.split(fold_text(text)) if word]
 
@@ -31,8 +34,8 @@ def match_rank(name: str, query: str) -> int:
     best = NO_MATCH
     for start in range(len(name_words) - len(query_words) + 1):
         window = name_words[start : start + len(query_words)]
-        if all(word.startswith(part) for word, part in zip(window, query_words, strict=True)):
-            if all(word == part for word, part in zip(window, query_words, strict=True)):
+        if all(word.startswith(part) for word, part in zip(window, query_words)):
+            if all(word == part for word, part in zip(window, query_words)):
                 return EXACT_WORD
             best = WORD_PREFIX
     return best

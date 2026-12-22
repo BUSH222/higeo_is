@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import html
 from datetime import datetime
+from typing import List, Optional
 
 from sqlalchemy import DDL, URL, ForeignKey, String, Text, create_engine, event, text
 from sqlalchemy.dialects.mysql import LONGTEXT
@@ -14,7 +17,7 @@ from helper.db.settings import DatabaseSettings
 BYTE_ORDER_COLLATIONS = {"sqlite": "BINARY", "postgresql": "C", "mysql": "utf8mb4_bin"}
 
 
-def _academic_degree_link(degree: str | None) -> str | None:
+def _academic_degree_link(degree: Optional[str]) -> Optional[str]:
     """Render the degree as a link to its /list_custom page (plain escaped text if there is no such list)."""
     if not degree:
         return degree
@@ -24,7 +27,7 @@ def _academic_degree_link(degree: str | None) -> str | None:
     return f'<a href="/list_custom?type={list_type}">{html.escape(degree)}</a>'
 
 
-def _documents_by_year(authorships: list[DocumentAuthorship]) -> list[list]:
+def _documents_by_year(authorships: List[DocumentAuthorship]) -> List[list]:
     """Entries ``["doc", id, "<year> - <title>"]``, oldest first; documents without a year go last (by title)."""
     documents = sorted(
         (authorship.document for authorship in authorships),
@@ -36,7 +39,7 @@ def _documents_by_year(authorships: list[DocumentAuthorship]) -> list[list]:
     ]
 
 
-def database_url(database: str | None = None) -> URL:
+def database_url(database: Optional[str] = None) -> URL:
     """Build the connection URL of the configured engine, for the given database (default: the configured one)."""
     return DatabaseSettings.from_config().url(database)
 
@@ -46,7 +49,7 @@ def byte_order(column):
     return column.collate(BYTE_ORDER_COLLATIONS[DATABASE_ENGINE])
 
 
-def create_database(settings: DatabaseSettings | None = None):
+def create_database(settings: Optional[DatabaseSettings] = None):
     """
     Creates the database (the configured one, unless `settings` says otherwise) if it does not already exist.
 
@@ -166,16 +169,16 @@ class Person(Timestamped, Base):
 
     academic_degree: Mapped[str] = mapped_column(nullable=True)
 
-    field_of_study: Mapped[list[FieldOfStudy]] = relationship("PersonFieldOfStudy", back_populates="person")
+    field_of_study: Mapped[List[FieldOfStudy]] = relationship("PersonFieldOfStudy", back_populates="person")
 
     area_of_study: Mapped[str] = mapped_column(nullable=True)  # geography
 
-    education: Mapped[list[PersonEducation]] = relationship("PersonEducation", back_populates="person")
+    education: Mapped[List[PersonEducation]] = relationship("PersonEducation", back_populates="person")
 
-    organizations: Mapped[list[OrganizationMembership]] = relationship(
+    organizations: Mapped[List[OrganizationMembership]] = relationship(
         "OrganizationMembership", back_populates="person"
     )
-    documents: Mapped[list[DocumentAuthorship]] = relationship("DocumentAuthorship", back_populates="person")
+    documents: Mapped[List[DocumentAuthorship]] = relationship("DocumentAuthorship", back_populates="person")
 
     biography: Mapped[str] = mapped_column(nullable=True)
     bibliography: Mapped[str] = mapped_column(nullable=True)
@@ -265,10 +268,10 @@ class Organization(Timestamped, Base):
     __tablename__ = "organization"
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(nullable=False)
-    members: Mapped[list[OrganizationMembership]] = relationship(
+    members: Mapped[List[OrganizationMembership]] = relationship(
         "OrganizationMembership", back_populates="organization"
     )
-    alumni: Mapped[list[PersonEducation]] = relationship("PersonEducation", back_populates="organization")
+    alumni: Mapped[List[PersonEducation]] = relationship("PersonEducation", back_populates="organization")
     org_type: Mapped[str] = mapped_column(nullable=True)
     history: Mapped[str] = mapped_column(nullable=True)
     comment: Mapped[str] = mapped_column(nullable=True)
@@ -345,7 +348,7 @@ class Document(Timestamped, Base):
     doc_type: Mapped[str] = mapped_column(nullable=False)
     language: Mapped[str] = mapped_column(nullable=True)
     source: Mapped[str] = mapped_column(nullable=True)
-    authors: Mapped[list[DocumentAuthorship]] = relationship("DocumentAuthorship", back_populates="document")
+    authors: Mapped[List[DocumentAuthorship]] = relationship("DocumentAuthorship", back_populates="document")
     year: Mapped[str] = mapped_column(nullable=True)
     file: Mapped[str] = mapped_column(nullable=True)
     comment: Mapped[str] = mapped_column(nullable=True)
@@ -414,7 +417,7 @@ class FieldOfStudy(Timestamped, Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(nullable=False)
     comment: Mapped[str] = mapped_column(nullable=True)
-    members: Mapped[list[OrganizationMembership]] = relationship("PersonFieldOfStudy", back_populates="field_of_study")
+    members: Mapped[List[OrganizationMembership]] = relationship("PersonFieldOfStudy", back_populates="field_of_study")
 
     def values_ru(self):
         values = {
@@ -536,9 +539,8 @@ class BibliographyEntry(Base):
     """
     One publication entry of a person's bibliography, with its folded plain text for searching.
 
-    The entries are split and folded from `Person.bibliography` when a person is saved (and backfilled for the
-    existing rows by `helper.cleanup.build_bibliography_entries`), so the search and the summary never have to
-    split and fold the stored HTML per request. Attributes:
+    The entries are split and folded from `Person.bibliography` when a person is saved, so the search and the
+    summary never have to split and fold the stored HTML per request. Attributes:
         id (int): Primary key, auto-incremented.
         person_id (int): The person whose bibliography holds the entry.
         folded (str): Folded plain text of the entry (helper.summary.fold_entry).

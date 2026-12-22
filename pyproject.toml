@@ -2,35 +2,36 @@
 name = "higeo-is"
 version = "0.1.0"
 description = "Higeo information system"
-requires-python = ">=3.15"
+requires-python = ">=3.8"
 dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn>=0.32.0",
+    "a2wsgi>=1.10.0",
+    "fastapi>=0.115.12,<0.125",
+    "starlette==0.44.0",
+    "uvicorn>=0.32.0,<0.34",
     "Jinja2>=3.1.4",
-    "python-multipart>=0.0.12",
+    "python-multipart>=0.0.18,<0.0.21",
     "itsdangerous>=2.2.0",
-    "Babel>=2.17.0",
-    "psycopg2_binary>=2.9.9",
-    "PyMySQL>=1.1.1",
-    "python-dotenv>=1.2.2",
-    "python_dateutil>=2.9.0.post0",
-    "SQLAlchemy>=2.0.37",
-    "cryptography>=50.0.0",
+    "Babel>=2.17.0,<2.19",
+    "psycopg2_binary>=2.9.9,<2.9.11",
+    "PyMySQL>=1.1.1,<1.2",
+    "python-dotenv>=1.0,<1.1",
+    "SQLAlchemy>=2.0.37,<2.1",
+    "typing-extensions>=4.6,<4.14",
+    "cryptography>=42,<48",
 ]
 
 [dependency-groups]
 dev = [
-    "fastapi[standard]>=0.162.2",
-    "httpx2>=2.16.0",
-    "pre-commit>=4.6.2",
-    "pytest>=8.3.0",
+    "httpx>=0.27,<0.29",
+    "pre-commit>=3.5,<4",
+    "pytest>=8.3,<8.4",
     "ruff>=0.16.5",
     "ty>=0.0.78",
 ]
 
 
 [tool.ruff]
-target-version = "py315"
+target-version = "py38"
 line-length = 119
 exclude = [
     ".venv",
@@ -60,6 +61,11 @@ ignore = [
     "RUF001", # ambiguous unicode in strings (project is Russian/Cyrillic)
     "RUF002",
     "RUF003",
+    # Python 3.8: annotations are evaluated at runtime by FastAPI/SQLAlchemy,
+    # so typing.List/Dict/Optional/Union are required (builtin generics and `X | Y` fail on 3.8).
+    "UP006",
+    "UP007",
+    "UP045",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -75,11 +81,10 @@ python_files = "test_*.py"
 python_functions = "test_*"
 
 [tool.ty.environment]
-python-version = "3.15"
+python-version = "3.8"
 
 [tool.ty.terminal]
 error-on-warning = false
 
 [tool.ty.rules]
 all = "warn"
-

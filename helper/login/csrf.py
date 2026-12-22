@@ -1,5 +1,7 @@
 """CSRF protection for state-changing requests: a per-session token checked against the submitted form field."""
 
+from __future__ import annotations
+
 import secrets
 
 from fastapi import HTTPException, Request, status

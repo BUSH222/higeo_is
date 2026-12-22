@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 import getpass
 import os
@@ -71,17 +73,6 @@ def main():
     )
     db_restore_parser.add_argument("source", help="Path or https link of a dump made by db_dump (.gz is fine).")
     db_restore_parser.add_argument("--force", action="store_true", help="Replace the data that is already there.")
-
-    db_migrate_parser = subparsers.add_parser(
-        "db_migrate", help="Copy all the data of the configured database to a database of another engine."
-    )
-    db_migrate_parser.add_argument("engine", choices=DATABASE_ENGINES, help="Engine of the target database.")
-    add_connection_options(db_migrate_parser)
-    db_migrate_parser.add_argument("--with-users", action="store_true", help="Copy the staff accounts too.")
-    db_migrate_parser.add_argument("--force", action="store_true", help="Replace the data in the target.")
-    db_migrate_parser.add_argument(
-        "--switch", action="store_true", help="Afterwards make the target the configured database (as db_set does)."
-    )
 
     uploads_pack_parser = subparsers.add_parser(
         "uploads_pack", help="Pack the uploaded files (static/uploads) into one .tar.gz."
@@ -244,23 +235,9 @@ def files_gc(args):
     print(f"{'Would remove' if args.dry_run else 'Removed'} {removed} orphaned file(s).")
 
 
-def target_settings(args):
-    """The database that the connection options of db_migrate describe."""
-    from helper.db.settings import DEFAULT_NAMES, DatabaseSettings
-
-    if args.engine == "sqlite":
-        return DatabaseSettings.sqlite_file(args.name or DEFAULT_NAMES["sqlite"])
-    password = args.password
-    if password == "":
-        password = getpass.getpass("Target database password: ")
-    return DatabaseSettings(
-        args.engine, args.name or DEFAULT_NAMES[args.engine], args.host or "localhost", args.port, args.user, password
-    )
-
-
 def db_init(args):
+    from helper.db.backup import create_tables, drop_tables
     from helper.db.initialise_database import create_database
-    from helper.db.migrate import create_tables, drop_tables
     from helper.db.settings import DatabaseSettings
 
     settings = DatabaseSettings.from_config()
@@ -296,40 +273,6 @@ def db_restore(args):
     with tempfile.TemporaryDirectory(prefix="higeo-") as directory:
         restore(settings, fetch(args.source, Path(directory)), force=args.force)
     print(f"Loaded the dump into the {settings.describe()}.")
-
-
-def db_migrate(args):
-    from helper.db.migrate import copy_database
-    from helper.db.settings import DatabaseSettings
-
-    source, target = DatabaseSettings.from_config(), target_settings(args)
-    if (source.engine, source.name, source.host, source.effective_port) == (
-        target.engine,
-        target.name,
-        target.host,
-        target.effective_port,
-    ):
-        raise ValueError("The target is the database that is configured now.")
-    print(f"Copying the {source.describe()} to the {target.describe()}")
-    copy_database(source, target, with_users=args.with_users, force=args.force)
-    print(f"Copied to the {target.describe()}.")
-    if args.switch:
-        write_env(
-            {
-                "DATABASE_ENGINE": target.engine,
-                "DATABASE_NAME": target.name,
-                **(
-                    {}
-                    if target.engine == "sqlite"
-                    else {
-                        "DATABASE_HOST": target.host,
-                        "DATABASE_PORT": target.effective_port,
-                        "DATABASE_USER": target.user or "",
-                        "DATABASE_PASSWORD": target.password or "",
-                    }
-                ),
-            }
-        )
 
 
 def uploads_pack(args):
@@ -400,9 +343,8 @@ def quicksetup(_args):
 
 def _quicksetup_database(settings):
     from helper.archive import fetch
-    from helper.db.backup import restore
+    from helper.db.backup import create_tables, has_data, restore
     from helper.db.initialise_database import create_database
-    from helper.db.migrate import create_tables, has_data
 
     create_database(settings)
     dump = ask(
@@ -443,7 +385,6 @@ DATABASE_COMMANDS = {
     "db_init": db_init,
     "db_dump": db_dump,
     "db_restore": db_restore,
-    "db_migrate": db_migrate,
     "uploads_pack": uploads_pack,
     "uploads_unpack": uploads_unpack,
     "quicksetup": quicksetup,

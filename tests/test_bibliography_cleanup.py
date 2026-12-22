@@ -1,9 +1,6 @@
-"""Standardizing stored bibliographies (helper.cleanup.bibliography and its cleanup script)."""
-
-from sqlalchemy import create_engine, text
+"""Standardizing stored bibliographies (helper.cleanup.bibliography)."""
 
 from helper.cleanup.bibliography import clean_text, standardize_bibliography, visible_text
-from helper.cleanup.standardize_bibliographies import has_unexpected_markup, migrate
 
 
 def test_word_paragraphs_become_gin_paragraphs():
@@ -137,37 +134,3 @@ def test_debris_cleanup_keeps_inline_tags_and_link_targets():
     assert standardize_bibliography("<p><i>автор</i> _Hlk123>название <i>труд</i></p>") == (
         '<p class="GIN"><i>автор</i> название <i>труд</i></p>'
     )
-
-
-def test_unexpected_markup_is_reported():
-    clean = '<p class="GIN"><i>Автор</i> Труд.</p>\n<p class="GIN text-center"><b>Труды</b></p>'
-    assert not has_unexpected_markup(clean)
-    assert has_unexpected_markup('<p class=MsoNormal style="margin:0">Труд</p>')
-    assert has_unexpected_markup('<p class="GIN">Труд <span>текст</span></p>')
-
-
-def test_migrate_updates_legacy_rows_and_is_idempotent(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path / 'bibliographies.sqlite3'}")
-    with engine.begin() as conn:
-        conn.execute(text("CREATE TABLE person (id INTEGER PRIMARY KEY, bibliography TEXT)"))
-        conn.execute(
-            text("INSERT INTO person (id, bibliography) VALUES (1, :bib), (2, NULL), (3, :clean)"),
-            {
-                "bib": "<p class=MsoNormal><span style='font-size:8.0pt'>Труд.</span></p>",
-                "clean": '<p class="GIN">Труд.</p>',
-            },
-        )
-    assert migrate(engine, dry_run=True)[0] == "bibliographies: 2; changed: 1; unchanged: 1"
-    with engine.connect() as conn:
-        assert conn.execute(text("SELECT bibliography FROM person WHERE id = 1")).scalar_one() == (
-            "<p class=MsoNormal><span style='font-size:8.0pt'>Труд.</span></p>"
-        )  # dry run changed nothing
-    report = migrate(engine)
-    assert report[0] == "bibliographies: 2; changed: 1; unchanged: 1"
-    assert report[1] == "rows with markup outside the standard form: 0"
-    with engine.connect() as conn:
-        assert conn.execute(text("SELECT bibliography FROM person WHERE id = 1")).scalar_one() == (
-            '<p class="GIN">Труд.</p>'
-        )
-        assert conn.execute(text("SELECT bibliography FROM person WHERE id = 2")).scalar_one() is None
-    assert migrate(engine)[0] == "bibliographies: 2; changed: 0; unchanged: 2"

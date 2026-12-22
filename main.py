@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import html
 import math
 import os
@@ -8,7 +10,7 @@ from collections import Counter
 from datetime import date, datetime
 from http import HTTPStatus
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Dict, List, NoReturn, Optional, Set, Tuple
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -19,6 +21,7 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
+from typing_extensions import Annotated
 
 from helper import (
     ACADEMIC_DEGREE_LISTS,
@@ -78,7 +81,7 @@ def fold(column):
     return func.replace(func.lower(column), "ё", "е")
 
 
-def area_entries(area_of_study: str | None) -> set[str]:
+def area_entries(area_of_study: Optional[str]) -> Set[str]:
     """The places of a person's comma separated area_of_study, folded: "Урал, юг США" -> {"урал", "юг сша"}.
 
     The geography list and the page of a region both match these whole entries, so their counts agree.
@@ -146,7 +149,7 @@ def to_int(value) -> int:
     """Convert an id from the query string or a form, answering 404 if it is not a number."""
     try:
         return int(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         abort(404)
 
 
@@ -173,7 +176,7 @@ def index(request: Request):
     return render(request, "index.html")
 
 
-_person_count_cache: tuple[date, int] | None = None
+_person_count_cache: Optional[Tuple[date, int]] = None
 _person_count_lock = threading.Lock()
 
 
@@ -530,7 +533,7 @@ def search(request: Request):
         abort(404)
 
 
-def _summary_entries(query: str, limit: int) -> list[str]:
+def _summary_entries(query: str, limit: int) -> List[str]:
     """The first `limit` unique entry HTML fragments containing `query`, sorted by folded plain text.
 
     Reads the precomputed `bibliography_entry.folded` column, so neither the stored HTML is split and folded per
@@ -541,9 +544,9 @@ def _summary_entries(query: str, limit: int) -> list[str]:
     """
     folded_query = fold_text(query)
     batch_size = max(2 * limit, limit + 1)
-    entries: list[str] = []
-    seen: set[str] = set()
-    last: tuple[str, int, int] | None = None
+    entries: List[str] = []
+    seen: Set[str] = set()
+    last: Optional[Tuple[str, int, int]] = None
     with Session(engine) as session:
         while len(entries) < limit:
             stmt = (
@@ -692,7 +695,7 @@ def list_view_custom(request: Request):
         with Session(engine) as session:
             fields = session.scalars(stmt).all()
         people = Counter(entry for field in fields for entry in area_entries(field))
-        spellings: dict[str, Counter] = {}  # entry -> how often each spelling of it is used
+        spellings: Dict[str, Counter] = {}  # entry -> how often each spelling of it is used
         for field in fields:
             for place in field.split(","):
                 if place.strip():
@@ -946,7 +949,7 @@ async def save(request: Request):
     return render(request, "redirect.html", url=f"/view?type={obj_type}&id={obj_id}")
 
 
-def save_object(obj_type: str, formdata: dict, uploads: dict[str, UploadFile], connections: list[str]) -> int:
+def save_object(obj_type: str, formdata: dict, uploads: Dict[str, UploadFile], connections: List[str]) -> int:
     """Create or update an object and replace its connections. Returns the id of the object."""
     obj = {"org": Organization, "person": Person, "doc": Document, "field_of_study": FieldOfStudy}[obj_type]
     formdata = {key: (value if value not in ("", "None") else None) for key, value in formdata.items()}

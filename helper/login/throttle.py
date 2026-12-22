@@ -3,17 +3,20 @@
 In-memory and per-process, which is enough for the single-process deployment this app runs under.
 """
 
+from __future__ import annotations
+
 import threading
 import time
+from typing import Dict, List
 
 WINDOW_SECONDS = 15 * 60
 MAX_ATTEMPTS = 5
 
 _lock = threading.Lock()
-_failed_attempts: dict[str, list[float]] = {}
+_failed_attempts: Dict[str, List[float]] = {}
 
 
-def _recent_attempts(key: str, now: float) -> list[float]:
+def _recent_attempts(key: str, now: float) -> List[float]:
     attempts = [attempt for attempt in _failed_attempts.get(key, []) if now - attempt < WINDOW_SECONDS]
     _failed_attempts[key] = attempts
     return attempts

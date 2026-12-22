@@ -11,8 +11,11 @@ Anything else — an approximate date ("около 1930"), a bounded one ("до 
 ("1853 / 1855") — is not a date: it stays in the comment (issue #94).
 """
 
+from __future__ import annotations
+
 import re
 from datetime import date
+from typing import Optional
 
 # The person columns that hold a date; /new and /edit render them with the date input.
 DATE_FIELDS = ("birth_date", "death_date")
@@ -59,7 +62,7 @@ def parse_date_text(value: str) -> str:
     raise InvalidDate(value)
 
 
-def display_date_text(value: str | None) -> str | None:
+def display_date_text(value: Optional[str]) -> Optional[str]:
     """The date as a reader sees it: "12.03.1863", "03.1863", "1863" or "1910–1919"."""
     if value is None or value == "":
         return value

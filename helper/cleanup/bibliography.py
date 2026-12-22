@@ -17,10 +17,13 @@ invisible controls, stray '>' marks, and the U+02C2/U+02C3 elision marker is wri
 never changed. The result of running it again on its own output is unchanged.
 """
 
+from __future__ import annotations
+
 import html
 import re
 import unicodedata
 from html.parser import HTMLParser
+from typing import List, Optional, Tuple
 
 from helper.cleanup.htmlcleaner import strip_document_wrapper
 
@@ -63,7 +66,7 @@ SYMBOL_FONT_CHARS = {
     "\uf020": " ",
 }
 
-Tokens = list[tuple[str, str]]  # ("text", raw text) or ("tag", serialized tag)
+Tokens = List[Tuple[str, str]]  # ("text", raw text) or ("tag", serialized tag)
 
 
 def _clean_text_base(text: str) -> str:
@@ -94,7 +97,7 @@ def clean_text(text: str) -> str:
     return _stray_gt(_clean_text_base(text))
 
 
-def _is_centered(tag: str, attrs: list[tuple[str, str | None]]) -> bool:
+def _is_centered(tag: str, attrs: List[Tuple[str, Optional[str]]]) -> bool:
     """Whether the block's attributes ask for centred text (Word writes align=center or style=text-align:center)."""
     if tag == "center":
         return True
@@ -109,7 +112,7 @@ def _is_centered(tag: str, attrs: list[tuple[str, str | None]]) -> bool:
     return False
 
 
-def _opening_tag(tag: str, attrs: list[tuple[str, str | None]]) -> str | None:
+def _opening_tag(tag: str, attrs: List[Tuple[str, Optional[str]]]) -> Optional[str]:
     """The serialized start tag of a kept inline element; a link keeps only its href (None: drop it)."""
     name = INLINE_ALIASES.get(tag, tag)
     if tag == "a":
@@ -121,8 +124,8 @@ def _opening_tag(tag: str, attrs: list[tuple[str, str | None]]) -> str | None:
 def _remove_stray_gt(tokens: Tokens) -> Tokens:
     """Delete the stray '>' debris looking at the neighbours across inline tags, so "<i>...</i>&gt;," and a
     "&gt;URL" inside a link are judged by the whole visible text and not by the token they happen to sit in."""
-    flat: list[str] = []
-    places: list[tuple[int, int]] = []
+    flat: List[str] = []
+    places: List[Tuple[int, int]] = []
     for token_index, (kind, value) in enumerate(tokens):
         if kind == "text":
             for char_index, char in enumerate(value):
@@ -140,7 +143,7 @@ def _remove_stray_gt(tokens: Tokens) -> Tokens:
         if position in delete:
             chars[token_index][char_index] = ""
     result: Tokens = []
-    for (kind, value), pieces in zip(tokens, chars, strict=True):
+    for (kind, value), pieces in zip(tokens, chars):
         if kind == "tag":
             result.append((kind, value))
         elif text := "".join(pieces):
@@ -148,9 +151,9 @@ def _remove_stray_gt(tokens: Tokens) -> Tokens:
     return result
 
 
-def _normalize_tokens(tokens: Tokens) -> str | None:
+def _normalize_tokens(tokens: Tokens) -> Optional[str]:
     """Collapse whitespace, trim the ends, escape text; None if the paragraph has no visible text."""
-    out: list[tuple[str, str]] = []
+    out: List[Tuple[str, str]] = []
     last_space = True  # a paragraph never starts with a space
     for kind, value in tokens:
         if kind == "tag":
@@ -183,11 +186,11 @@ class _Standardizer(HTMLParser):
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
-        self.paragraphs: list[tuple[bool, str]] = []
-        self._blocks: list[tuple[str, bool]] = []
+        self.paragraphs: List[Tuple[bool, str]] = []
+        self._blocks: List[Tuple[str, bool]] = []
         self._center_depth = 0
-        self._skip: list[str] = []
-        self._inline: list[str] = []
+        self._skip: List[str] = []
+        self._inline: List[str] = []
         self._tokens: Tokens = []
         self._open = False
         self._centered = False
@@ -320,8 +323,8 @@ class _TextExtractor(HTMLParser):
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
-        self.parts: list[str] = []
-        self._skip: list[str] = []
+        self.parts: List[str] = []
+        self._skip: List[str] = []
 
     def handle_starttag(self, tag, attrs):
         if self._skip:
@@ -349,7 +352,7 @@ class _TextExtractor(HTMLParser):
             self.parts.append(data)
 
 
-def visible_text(fragment: str | None) -> str:
+def visible_text(fragment: Optional[str]) -> str:
     """The words a reader sees in a bibliography fragment, whitespace collapsed."""
     if not fragment:
         return ""
@@ -359,7 +362,7 @@ def visible_text(fragment: str | None) -> str:
     return " ".join("".join(parser.parts).split())
 
 
-def standardize_bibliography(bibliography: str | None) -> str | None:
+def standardize_bibliography(bibliography: Optional[str]) -> Optional[str]:
     """Rebuild a stored bibliography as standardized `<p class="GIN">` paragraphs (None/empty stays as given)."""
     if not bibliography:
         return bibliography

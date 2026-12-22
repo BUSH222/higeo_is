@@ -4,6 +4,8 @@ The format is `method$salt$hexdigest`, where the method is `scrypt:n:r:p` or `pb
 so hashes created before the move away from Werkzeug keep working.
 """
 
+from __future__ import annotations
+
 import hashlib
 import hmac
 import secrets
@@ -37,6 +39,6 @@ def check_password_hash(password_hash: str, password: str) -> bool:
     try:
         method, salt, expected = password_hash.split("$", 2)
         actual = _digest(method, salt, password)
-    except ValueError, IndexError:
+    except (ValueError, IndexError):
         return False
     return hmac.compare_digest(actual, expected)

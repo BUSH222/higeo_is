@@ -83,13 +83,12 @@ This project is a web-based information system (FastAPI, SQLAlchemy) for the Dep
 > Upgrading an installation that already uses PostgreSQL: add `DATABASE_ENGINE = postgresql` to its `.env`,
 > otherwise the application starts on an empty SQLite database.
 
-## Backups, releases and changing the database engine
+## Backups and releases
 
 | Command | What it does |
 |---|---|
 | `db_dump [-o FILE] [--keep-days N] [--with-users]` | Backs the database up to one file, by default `backups/<name>_<date>.sql.gz` (SQLite: `.db.gz`). A name ending in `.gz` is compressed. A `.sha256` file is written next to it. The staff accounts (password hashes) are left out unless `--with-users`; `--keep-days` deletes older dumps of this database. |
 | `db_restore SOURCE [--force]` | Loads a dump (path or `https` link) into the configured database. It refuses a database that already holds data unless `--force`. A SQLite dump can be loaded into any engine; a SQL dump only into its own. |
-| `db_migrate ENGINE [-n NAME -H HOST -P PORT -u USER -p] [--with-users] [--force] [--switch]` | Copies all the records to a database of another engine, creating it. `--switch` then points `.env` at the new database. |
 | `db_init [--drop]` | Creates the database and the missing tables; `--drop` deletes all data first. |
 | `uploads_pack [-o FILE]` / `uploads_unpack SOURCE` | Packs `static/uploads` into a `.tar.gz` / unpacks one (existing files are kept unless `--overwrite`). |
 
@@ -97,20 +96,10 @@ Dump formats: SQLite is the database file itself, PostgreSQL and MySQL are plain
 `mysqldump` (their client tools must be on the `PATH`). Passwords are passed to them through the environment.
 
 **Publishing a release.** The record of the current state can be published without the uploads and without any
-accounts: make one file per engine, then attach them to a GitHub release (an asset must be smaller than 2 GiB; the
-commands print a warning otherwise):
+accounts:
 
 ```sh
-# starting from the database in .env, whatever its engine, copy it into a SQLite file and dump that
-uv run manager.py db_migrate sqlite -n /tmp/release.sqlite3
-DATABASE_ENGINE=sqlite DATABASE_NAME=/tmp/release.sqlite3 uv run manager.py db_dump -o release/higeo-sqlite.db.gz
-
-# the same data in PostgreSQL and MySQL (scratch databases), dumped as SQL
-DATABASE_ENGINE=sqlite DATABASE_NAME=/tmp/release.sqlite3 uv run manager.py db_migrate postgresql -n release -u postgres -p
-DATABASE_ENGINE=postgresql DATABASE_NAME=release DATABASE_USER=postgres uv run manager.py db_dump -o release/higeo-postgresql.sql.gz
-DATABASE_ENGINE=sqlite DATABASE_NAME=/tmp/release.sqlite3 uv run manager.py db_migrate mysql -n release -u root -p
-DATABASE_ENGINE=mysql DATABASE_NAME=release DATABASE_USER=root uv run manager.py db_dump -o release/higeo-mysql.sql.gz
-
+uv run manager.py db_dump -o release/higeo.sql.gz
 uv run manager.py uploads_pack -o release/uploads.tar.gz               # optional: the uploaded files
 ```
 

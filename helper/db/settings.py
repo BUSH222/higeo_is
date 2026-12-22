@@ -4,6 +4,7 @@ which is what copying from one database to another needs."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
 from sqlalchemy import URL, Engine, create_engine
 
@@ -23,9 +24,9 @@ class DatabaseSettings:
     engine: str
     name: str
     host: str = "localhost"
-    port: str | None = None
-    user: str | None = None
-    password: str | None = None
+    port: Optional[str] = None
+    user: Optional[str] = None
+    password: Optional[str] = None
 
     @classmethod
     def from_config(cls) -> DatabaseSettings:
@@ -46,10 +47,10 @@ class DatabaseSettings:
         return cls("sqlite", str(path))
 
     @property
-    def effective_port(self) -> str | None:
+    def effective_port(self) -> Optional[str]:
         return self.port or DEFAULT_PORTS.get(self.engine)
 
-    def url(self, database: str | None = None) -> URL:
+    def url(self, database: Optional[str] = None) -> URL:
         """The connection URL, for `database` instead of this one's own (for example the maintenance database)."""
         database = self.name if database is None else database
         if self.engine == "sqlite":

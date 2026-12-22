@@ -1,7 +1,10 @@
 """Per-IP request rate limiting, in memory and per process (like the login throttle)."""
 
+from __future__ import annotations
+
 import threading
 import time
+from typing import Dict, Optional, Tuple
 
 
 class TokenBucketLimiter:
@@ -10,13 +13,13 @@ class TokenBucketLimiter:
     A fresh key starts with the whole burst, so short bursts pass and are then refilled at the steady rate.
     """
 
-    def __init__(self, max_requests: int, window_seconds: float = 60.0, *, burst: int | None = None):
+    def __init__(self, max_requests: int, window_seconds: float = 60.0, *, burst: Optional[int] = None):
         self.rate = max_requests / window_seconds  # tokens per second
         self.capacity = float(burst if burst is not None else max_requests)
-        self._buckets: dict[str, tuple[float, float]] = {}  # key -> (tokens, last time)
+        self._buckets: Dict[str, Tuple[float, float]] = {}  # key -> (tokens, last time)
         self._lock = threading.Lock()
 
-    def allow(self, key: str, now: float | None = None) -> tuple[bool, float]:
+    def allow(self, key: str, now: Optional[float] = None) -> Tuple[bool, float]:
         """Take one token for `key`; returns (allowed, seconds to wait when not allowed)."""
         now = time.monotonic() if now is None else now
         with self._lock:
